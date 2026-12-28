@@ -8,7 +8,17 @@ const THREE = require('../www/vendor/three.min.js');
 const root = path.resolve(__dirname, '..');
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'www/models/flowers/manifest.json')));
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
-const context = vm.createContext({ THREE, window: {}, ArrayBuffer, TextDecoder, console, URL, setTimeout, clearTimeout });
+// Node has no image decoder. Exercise the glTF image path and check the
+// embedded PNG signature before supplying the texture used by the renderer.
+class TestTextureLoader extends THREE.TextureLoader {
+  load(url, onLoad, onProgress, onError) {
+    fetch(url).then(response => response.arrayBuffer()).then(bytes => {
+      assert.equal(Buffer.from(bytes).readUInt32BE(), 0x89504e47);
+      onLoad(new THREE.Texture());
+    }).catch(onError);
+  }
+}
+const context = vm.createContext({ THREE: { ...THREE, TextureLoader: TestTextureLoader }, self: { URL }, Blob, window: {}, ArrayBuffer, TextDecoder, console, URL, setTimeout, clearTimeout });
 vm.runInContext(read('www/vendor/GLTFLoader.js'), context);
 vm.runInContext(read('www/js/data.js'), context);
 vm.runInContext(read('www/js/version.js'), context);
@@ -31,7 +41,7 @@ test('all catalogued Blender exports parse, retain five distinct forms and fit t
     const split = key.lastIndexOf('-');
     const species = key.slice(0, split), grade = key.slice(split + 1);
     const materials = Object.fromEntries(['petal', 'leaf', 'stem', 'center', 'pollen'].map(role => [role, new THREE.MeshStandardMaterial({ name: role })]));
-    const model = await assets.load(THREE, species, grade, materials);
+    const model = await assets.load(context.THREE, species, grade, materials);
     assert.equal(model.userData.modelId, info.modelId);
     assert(info.bytes < 2000000, key + ' exceeds the 2 MB per-model budget');
     const roles = new Set();
@@ -41,6 +51,7 @@ test('all catalogued Blender exports parse, retain five distinct forms and fit t
       const role = mesh.userData.botanical;
       roles.add(role);
       assert.equal(mesh.material, materials[role], 'item pigments must be reused');
+      if (species === 'true-lily' && role === 'petal') assert(mesh.material.map, key);
       const pos = mesh.geometry.attributes.position;
       const normal = mesh.geometry.attributes.normal;
       const uv = mesh.geometry.attributes.uv;
@@ -66,19 +77,19 @@ test('all catalogued Blender exports parse, retain five distinct forms and fit t
 
 test('cached bytes create independently disposable meshes and materials', async () => {
   const before = requests;
-  const a = await assets.load(THREE, 'orchid', 'legendary', {});
-  const b = await assets.load(THREE, 'orchid', 'legendary', {});
+  const a = await assets.load(context.THREE, 'orchid', 'legendary', {});
+  const b = await assets.load(context.THREE, 'orchid', 'legendary', {});
   assert(requests - before <= 1);
   const meshes = model => { let mesh; model.traverse(node => { if (node.isMesh) mesh = node; }); return mesh; };
   assert.notEqual(meshes(a).geometry, meshes(b).geometry);
   assert.notEqual(meshes(a).material, meshes(b).material);
   assets.dispose(a); assets.dispose(b);
-  await assert.rejects(assets.load(THREE, '../unknown', 'rare', {}));
+  await assert.rejects(assets.load(context.THREE, '../unknown', 'rare', {}));
 });
 
 for (const grade of ['common', 'fine', 'rare', 'epic', 'legendary']) {
   test(`the ${grade} garden rose retains its authored pink petal and green foliage pigments`, async () => {
-    const model = await assets.load(THREE, 'rose', grade, {});
+    const model = await assets.load(context.THREE, 'rose', grade, {});
     const parts = new Map();
     model.traverse(node => {
       if (node.isMesh) parts.set(node.userData.botanical, node.geometry.getAttribute('color'));
@@ -102,9 +113,9 @@ for (const grade of ['common', 'fine', 'rare', 'epic', 'legendary']) {
 test('failed downloads can retry instead of poisoning the asset cache', async () => {
   const previous = context.fetch;
   context.fetch = async () => ({ ok: false, status: 503 });
-  await assert.rejects(assets.load(THREE, 'daisy', 'common', {}));
+  await assert.rejects(assets.load(context.THREE, 'daisy', 'common', {}));
   context.fetch = previous;
-  const model = await assets.load(THREE, 'daisy', 'common', {});
+  const model = await assets.load(context.THREE, 'daisy', 'common', {});
   assert.equal(model.userData.modelId, 'daisy-common-v2');
   assets.dispose(model);
 });

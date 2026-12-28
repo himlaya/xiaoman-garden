@@ -36,13 +36,20 @@
             const role = mesh.userData.botanical;
             const material = materials[role];
             if (!material) return;
+            const paintedPetal = flowerId === 'true-lily' && role === 'petal' && mesh.material.map;
+            if (paintedPetal) {
+              if (material.map) material.map.dispose();
+              material.map = paintedPetal;
+              material.color.set(0xffffff);
+              material.needsUpdate = true;
+            }
             imported.add(mesh.material);
             mesh.material = material;
             mesh.geometry.userData.botanical = role;
             // Blender's glTF exporter flips V for image textures. The existing
             // item maps are DataTextures with the app's base-to-tip UV convention.
             const uv = mesh.geometry.attributes.uv;
-            if (uv) { for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i)); uv.needsUpdate = true; }
+            if (uv && !paintedPetal) { for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i)); uv.needsUpdate = true; }
           });
           imported.forEach(function (material) { material.dispose(); });
           resolve(root);

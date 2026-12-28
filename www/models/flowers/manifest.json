@@ -460,36 +460,36 @@
     "true-lily-common": {
       "url": "./models/flowers/true-lily-common-v2.glb",
       "modelId": "true-lily-common-v2",
-      "triangles": 13198,
-      "bytes": 388480,
+      "triangles": 18478,
+      "bytes": 671652,
       "label": "六瓣平展"
     },
     "true-lily-fine": {
       "url": "./models/flowers/true-lily-fine-v2.glb",
       "modelId": "true-lily-fine-v2",
-      "triangles": 13198,
-      "bytes": 388480,
+      "triangles": 18478,
+      "bytes": 670960,
       "label": "长筒喇叭"
     },
     "true-lily-rare": {
       "url": "./models/flowers/true-lily-rare-v2.glb",
       "modelId": "true-lily-rare-v2",
-      "triangles": 13198,
-      "bytes": 388480,
+      "triangles": 18478,
+      "bytes": 673556,
       "label": "反卷垂花"
     },
     "true-lily-epic": {
       "url": "./models/flowers/true-lily-epic-v2.glb",
       "modelId": "true-lily-epic-v2",
-      "triangles": 13198,
-      "bytes": 388480,
+      "triangles": 18478,
+      "bytes": 673164,
       "label": "宽瓣星形"
     },
     "true-lily-legendary": {
       "url": "./models/flowers/true-lily-legendary-v2.glb",
       "modelId": "true-lily-legendary-v2",
-      "triangles": 18886,
-      "bytes": 540212,
+      "triangles": 29446,
+      "bytes": 974900,
       "label": "复轮重瓣"
     },
     "gardenia-common": {

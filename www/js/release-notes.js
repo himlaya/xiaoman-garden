@@ -1,7 +1,7 @@
 window.XIAOMAN_RELEASE_NOTES = {
-  "version": "0.7.10",
-  "build": 37,
+  "version": "0.7.11",
+  "build": 38,
   "changes": [
-    "茉莉更新五种花型，重新制作花瓣、花苞和叶脉。"
+    "百合的五种品质已更新，新增花瓣纹理与五种花型。"
   ]
 };
